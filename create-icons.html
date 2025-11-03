@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>圖標生成器</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            text-align: center;
+        }
+        canvas {
+            border: 1px solid #ccc;
+            margin: 20px;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        .preview {
+            display: inline-block;
+            margin: 10px;
+        }
+        .size-label {
+            font-weight: bold;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <h1>🐷 記帳應用圖標生成器</h1>
+    <p>點擊下方按鈕生成並下載所有圖標</p>
+    
+    <div id="previews"></div>
+    
+    <button onclick="generateAllIcons()">生成所有圖標</button>
+    
+    <script>
+        const sizes = [72, 96, 128, 144, 152, 192, 384, 512];
+        
+        function drawIcon(canvas, size) {
+            const ctx = canvas.getContext('2d');
+            canvas.width = size;
+            canvas.height = size;
+            
+            // 背景漸變
+            const gradient = ctx.createLinearGradient(0, 0, size, size);
+            gradient.addColorStop(0, '#667eea');
+            gradient.addColorStop(1, '#764ba2');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, size, size);
+            
+            // 繪製錢罌圖示（簡化版）
+            const centerX = size / 2;
+            const centerY = size / 2;
+            const radius = size * 0.3;
+            
+            // 白色圓形（錢罌身體）
+            ctx.fillStyle = '#FFC0CB'; // 粉紅色
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 金幣符號 $
+            ctx.fillStyle = '#FFD700'; // 金色
+            ctx.font = `bold ${size * 0.4}px Arial`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('💰', centerX, centerY);
+            
+            return canvas;
+        }
+        
+        function downloadCanvas(canvas, filename) {
+            const link = document.createElement('a');
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+        
+        function generateAllIcons() {
+            const previewsDiv = document.getElementById('previews');
+            previewsDiv.innerHTML = '';
+            
+            sizes.forEach(size => {
+                const canvas = document.createElement('canvas');
+                drawIcon(canvas, size);
+                
+                // 預覽
+                const preview = document.createElement('div');
+                preview.className = 'preview';
+                preview.innerHTML = `
+                    <div class="size-label">${size}x${size}</div>
+                    <canvas id="preview-${size}" width="${size}" height="${size}"></canvas>
+                `;
+                previewsDiv.appendChild(preview);
+                
+                const previewCanvas = document.getElementById(`preview-${size}`);
+                const previewCtx = previewCanvas.getContext('2d');
+                previewCtx.drawImage(canvas, 0, 0);
+                
+                // 自動下載
+                setTimeout(() => {
+                    downloadCanvas(canvas, `icon-${size}.png`);
+                }, 100 * sizes.indexOf(size));
+            });
+            
+            alert('圖標生成中！請檢查下載資料夾。\n\n共 ' + sizes.length + ' 個圖標：\n' + sizes.map(s => `icon-${s}.png`).join('\n'));
+        }
+    </script>
+</body>
+</html>
+

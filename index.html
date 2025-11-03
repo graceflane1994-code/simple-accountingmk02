@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>簡易記帳程式</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="description" content="功能完整的個人記帳應用程式，支援多貨幣、匯率換算、音效互動、支出分析等功能">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="記帳">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+    <link rel="shortcut icon" href="icon-72.png">
+    
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Chart.js for 統計圖表 -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💰 簡易記帳程式</h1>
+            <div class="balance">
+                <span class="label">總餘額：</span>
+                <span class="amount" id="totalBalance">HK$ 0</span>
+            </div>
+        <div class="mode-switch">
+            <button class="mode-btn active" data-mode="form">📝 表單模式</button>
+            <button class="mode-btn" data-mode="piggy">🐷 錢罌模式</button>
+            <button class="sound-toggle" id="soundToggle" onclick="toggleSound()" title="切換音效">
+                🔊
+            </button>
+        </div>
+    </header>
+
+        <!-- 錢罌互動模式 -->
+        <div class="piggy-mode" id="piggyMode" style="display: none;">
+            <div class="piggy-instruction">
+                <p>💡 點擊錢罌輸入金額，拖曳方向決定類型</p>
+                <p class="instruction-detail">↑ 支出 | ↓ 收入 | ← → 更多分類</p>
+            </div>
+            <div class="piggy-container">
+                <!-- 8方向提示區域 -->
+                <div class="direction-hints">
+                    <div class="direction-hint top-left" data-direction="top-left">
+                        <div class="hint-icon">🚗</div>
+                        <div class="hint-text">交通</div>
+                    </div>
+                    <div class="direction-hint top" data-direction="top">
+                        <div class="hint-icon">🍽️</div>
+                        <div class="hint-text">餐飲</div>
+                    </div>
+                    <div class="direction-hint top-right" data-direction="top-right">
+                        <div class="hint-icon">🛍️</div>
+                        <div class="hint-text">購物</div>
+                    </div>
+                    <div class="direction-hint left" data-direction="left">
+                        <div class="hint-icon">🏠</div>
+                        <div class="hint-text">居住</div>
+                    </div>
+                    <div class="direction-hint right" data-direction="right">
+                        <div class="hint-icon">🎬</div>
+                        <div class="hint-text">娛樂</div>
+                    </div>
+                    <div class="direction-hint bottom-left" data-direction="bottom-left">
+                        <div class="hint-icon">💰</div>
+                        <div class="hint-text">薪水</div>
+                    </div>
+                    <div class="direction-hint bottom" data-direction="bottom">
+                        <div class="hint-icon">💵</div>
+                        <div class="hint-text">收入</div>
+                    </div>
+                    <div class="direction-hint bottom-right" data-direction="bottom-right">
+                        <div class="hint-icon">📈</div>
+                        <div class="hint-text">投資</div>
+                    </div>
+                </div>
+                
+                <div class="piggy-bank" id="piggyBank">
+                    <div class="piggy-body">🐷</div>
+                    <div class="piggy-text">點我記帳</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content" id="formMode">
+            <!-- 頁面容器 -->
+            <div class="page-container">
+                <!-- 頁面 1: 記帳 -->
+                <div class="page active" id="page-record">
+                    <!-- 新增記帳表單 -->
+                    <section class="add-record">
+                <h2>新增記帳</h2>
+                <form id="recordForm">
+                    <div class="form-group">
+                        <label for="date">日期：</label>
+                        <input type="date" id="date" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="type">類型：</label>
+                        <select id="type" required>
+                            <option value="expense">支出</option>
+                            <option value="income">收入</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="category">類別：</label>
+                        <select id="category" required>
+                            <!-- 收入類別 -->
+                            <option value="salary" class="income-category">💰 薪水</option>
+                            <option value="bonus" class="income-category">🎁 獎金</option>
+                            <option value="investment" class="income-category">📈 投資</option>
+                            <option value="other-income" class="income-category">💵 其他收入</option>
+                            <!-- 支出類別 -->
+                            <option value="food" class="expense-category">🍽️ 餐飲</option>
+                            <option value="transport" class="expense-category">🚗 交通</option>
+                            <option value="shopping" class="expense-category">🛍️ 購物</option>
+                            <option value="entertainment" class="expense-category">🎬 娛樂</option>
+                            <option value="housing" class="expense-category">🏠 居住</option>
+                            <option value="health" class="expense-category">🏥 醫療</option>
+                            <option value="other-expense" class="expense-category">💸 其他支出</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="currency">貨幣：</label>
+                        <select id="currency" required>
+                            <option value="HKD" selected>港幣 (HKD)</option>
+                            <option value="USD">美金 (USD)</option>
+                            <option value="JPY">日元 (JPY)</option>
+                            <option value="TWD">台幣 (TWD)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="amount">金額：</label>
+                        <input type="number" id="amount" min="0" step="0.01" placeholder="輸入金額" required>
+                        
+                        <!-- 快捷金額按鈕 -->
+                        <div class="quick-amount-panel">
+                            <button type="button" class="quick-amount-btn" onclick="setQuickAmount(10)">$10</button>
+                            <button type="button" class="quick-amount-btn" onclick="setQuickAmount(20)">$20</button>
+                            <button type="button" class="quick-amount-btn" onclick="setQuickAmount(50)">$50</button>
+                            <button type="button" class="quick-amount-btn" onclick="setQuickAmount(100)">$100</button>
+                            <button type="button" class="quick-amount-btn" onclick="setQuickAmount(200)">$200</button>
+                            <button type="button" class="quick-amount-btn" onclick="setQuickAmount(500)">$500</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="description">備註：</label>
+                        <input type="text" id="description" placeholder="選填">
+                    </div>
+                    
+                    <button type="submit" class="btn-primary">新增記錄</button>
+                </form>
+            </section>
+                </div>
+                <!-- 結束頁面 1 -->
+
+                <!-- 頁面 2: 記錄列表 -->
+                <div class="page" id="page-list">
+                    <!-- 記帳記錄列表 -->
+                    <section class="records">
+                <div class="records-header">
+                    <h2>記帳記錄</h2>
+                    <div class="header-actions">
+                        <button class="btn-export" onclick="exportToCSV()">📥 匯出 CSV</button>
+                        <div class="filter-controls">
+                            <select id="filterType">
+                                <option value="all">全部</option>
+                                <option value="income">收入</option>
+                                <option value="expense">支出</option>
+                            </select>
+                            <select id="filterCategory">
+                                <option value="all">全部類別</option>
+                            </select>
+                            <!-- 排序選項 -->
+                            <select id="sortBy" onchange="renderRecords()">
+                                <option value="date-desc" selected>📅 時間順序（新→舊）</option>
+                                <option value="date-asc">📅 時間順序（舊→新）</option>
+                                <option value="amount-desc">💰 金額（高→低）</option>
+                                <option value="amount-asc">💰 金額（低→高）</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="records-list" id="recordsList">
+                    <!-- 記錄會動態插入這裡 -->
+                </div>
+            </section>
+                </div>
+                <!-- 結束頁面 2 -->
+
+                <!-- 頁面 3: 統計 -->
+                <div class="page" id="page-stats">
+                    <!-- 統計資訊 -->
+                    <section class="statistics">
+                <h2>統計</h2>
+                <div class="stats-grid">
+                    <div class="stat-card income">
+                        <span class="stat-label">總收入（等值港幣）</span>
+                        <span class="stat-value" id="totalIncome">HK$ 0</span>
+                    </div>
+                    <div class="stat-card expense">
+                        <span class="stat-label">總支出（等值港幣）</span>
+                        <span class="stat-value" id="totalExpense">HK$ 0</span>
+                    </div>
+                </div>
+                
+                <!-- 圖表區域 -->
+                <div class="chart-section">
+                    <div class="chart-header">
+                        <h3>📊 收支視覺化</h3>
+                        <div class="chart-switch">
+                            <button class="chart-btn active" id="doughnutBtn" onclick="switchChart('doughnut')">
+                                🍩 圓形圖
+                            </button>
+                            <button class="chart-btn" id="barBtn" onclick="switchChart('bar')">
+                                📊 條形圖
+                            </button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="statsChart"></canvas>
+                    </div>
+                    <div class="chart-legend" id="chartLegend">
+                        <!-- JavaScript 動態生成圖例 -->
+                    </div>
+                </div>
+                
+                <!-- 支出平衡表（從「更多」頁面移來） -->
+                <section class="balance-sheet">
+                    <div class="balance-header">
+                        <h2>📋 支出平衡表</h2>
+                        <div class="balance-controls">
+                            <select id="reportPeriod">
+                                <option value="week">本週</option>
+                                <option value="month" selected>本月</option>
+                                <option value="custom">自訂期間</option>
+                            </select>
+                            <button class="btn-report" onclick="generateReport()">生成報表</button>
+                            <button class="btn-print" onclick="printReport()">📄 列印PDF</button>
+                        </div>
+                    </div>
+                    <div id="reportContainer" class="report-container">
+                        <p class="report-hint">點擊「生成報表」查看詳細分析</p>
+                    </div>
+                </section>
+            </section>
+                </div>
+                <!-- 結束頁面 3 -->
+
+                <!-- 頁面 4: 更多 -->
+                <div class="page" id="page-more">
+                    <!-- 備份還原 -->
+                    <section class="backup-section">
+                <div class="backup-header">
+                    <h2>💾 備份與還原</h2>
+                    <div class="backup-controls">
+                        <button class="btn-backup" onclick="backupToGoogleDrive()">☁️ 備份資料</button>
+                        <button class="btn-restore" onclick="restoreBackup()">📥 還原資料</button>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 字體大小設定 -->
+            <section class="font-settings">
+                <h2>⚙️ 顯示設定</h2>
+                <div class="setting-group">
+                    <label class="setting-label">
+                        <span class="label-icon">🔤</span>
+                        <span class="label-text">頁面字體大小</span>
+                    </label>
+                    <div class="font-size-options">
+                        <button class="font-size-btn" data-size="sm" onclick="changeFontSize('sm')">
+                            <span class="size-label">小</span>
+                            <span class="size-preview">Aa</span>
+                        </button>
+                        <button class="font-size-btn active" data-size="md" onclick="changeFontSize('md')">
+                            <span class="size-label">中</span>
+                            <span class="size-preview">Aa</span>
+                        </button>
+                        <button class="font-size-btn" data-size="lg" onclick="changeFontSize('lg')">
+                            <span class="size-label">大</span>
+                            <span class="size-preview">Aa</span>
+                        </button>
+                    </div>
+                    <div class="font-size-hint">
+                        💡 建議手機使用：<strong>中</strong>或<strong>大</strong>字體以獲得最佳閱讀體驗
+                    </div>
+                </div>
+            </section>
+            
+            <!-- 匯率參考 -->
+            <section class="exchange-rates">
+                <h2>💱 匯率參考</h2>
+                <div class="rates-info">
+                    <div class="rates-header">
+                        <div class="base-currency">
+                            <span class="label">基準貨幣：</span>
+                            <span class="value">港幣 (HKD)</span>
+                        </div>
+                        <div class="last-update">
+                            <span class="label">最後更新：</span>
+                            <span class="value" id="ratesUpdateTime">載入中...</span>
+                        </div>
+                    </div>
+                    <div class="rates-list">
+                        <div class="rate-item">
+                            <span class="rate-flag">🇺🇸</span>
+                            <span class="rate-name">美金 (USD)</span>
+                            <span class="rate-value" id="rate-USD">--</span>
+                        </div>
+                        <div class="rate-item">
+                            <span class="rate-flag">🇯🇵</span>
+                            <span class="rate-name">日元 (JPY)</span>
+                            <span class="rate-value" id="rate-JPY">--</span>
+                        </div>
+                        <div class="rate-item">
+                            <span class="rate-flag">🇹🇼</span>
+                            <span class="rate-name">台幣 (TWD)</span>
+                            <span class="rate-value" id="rate-TWD">--</span>
+                        </div>
+                    </div>
+                    <button class="btn-refresh-rates" onclick="refreshExchangeRates()">
+                        🔄 立即更新匯率
+                    </button>
+                    <div class="rates-footer">
+                        <span class="rates-source">
+                            ℹ️ 匯率每24小時自動更新<br>
+                            數據來源：<a href="https://www.exchangerate-api.com/" target="_blank" rel="noopener">ExchangeRate-API</a>
+                        </span>
+                    </div>
+                </div>
+            </section>
+                </div>
+                <!-- 結束頁面 4 -->
+            </div>
+            <!-- 結束頁面容器 -->
+        </div>
+    </div>
+
+    <!-- 金額輸入彈窗 -->
+    <div class="modal" id="amountModal" style="display: none;">
+        <div class="modal-content">
+            <h3>🐷 錢罌記帳</h3>
+            <div class="modal-form-group">
+                <label for="piggyAmount">金額：</label>
+                <input type="number" id="piggyAmount" placeholder="輸入金額" min="0" step="0.01" autofocus>
+            </div>
+            <div class="modal-form-group">
+                <label for="piggyCurrency">貨幣：</label>
+                <select id="piggyCurrency">
+                    <option value="HKD" selected>港幣 (HK$)</option>
+                    <option value="USD">美金 (US$)</option>
+                    <option value="JPY">日元 (¥)</option>
+                    <option value="TWD">台幣 (NT$)</option>
+                </select>
+            </div>
+            <div class="modal-hint">💡 輸入後拖曳方向決定類別</div>
+            <div class="modal-buttons">
+                <button class="btn-confirm" id="confirmAmount">✓ 確認</button>
+                <button class="btn-cancel" id="cancelAmount">✗ 取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    
+    <!-- PWA 安裝提示 -->
+    <div id="installPrompt" class="install-prompt" style="display: none;">
+        <div class="install-prompt-content">
+            <div class="install-prompt-icon">📱</div>
+            <div class="install-prompt-text">
+                <h3>安裝應用程式</h3>
+                <p>將此應用加到主畫面，獲得更好的體驗！</p>
+            </div>
+            <div class="install-prompt-actions">
+                <button id="installButton" class="btn-install">安裝</button>
+                <button id="dismissButton" class="btn-dismiss">稍後</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- PWA Service Worker 註冊 -->
+    <script>
+        // 註冊 Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('✅ Service Worker 註冊成功:', registration.scope);
+                        
+                        // 檢查更新
+                        registration.addEventListener('updatefound', () => {
+                            const newWorker = registration.installing;
+                            newWorker.addEventListener('statechange', () => {
+                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                    // 有新版本可用
+                                    if (confirm('發現新版本！是否立即更新？')) {
+                                        newWorker.postMessage({ type: 'SKIP_WAITING' });
+                                        window.location.reload();
+                                    }
+                                }
+                            });
+                        });
+                    })
+                    .catch(error => {
+                        console.log('❌ Service Worker 註冊失敗:', error);
+                    });
+            });
+            
+            // 監聽 Service Worker 控制權變更
+            let refreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!refreshing) {
+                    refreshing = true;
+                    window.location.reload();
+                }
+            });
+        }
+        
+        // PWA 安裝提示
+        let deferredPrompt;
+        const installPrompt = document.getElementById('installPrompt');
+        const installButton = document.getElementById('installButton');
+        const dismissButton = document.getElementById('dismissButton');
+        
+        window.addEventListener('beforeinstallprompt', (e) => {
+            // 阻止預設的安裝提示
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // 檢查用戶是否之前拒絕過
+            const dismissedTime = localStorage.getItem('installPromptDismissed');
+            if (!dismissedTime || Date.now() - dismissedTime > 7 * 24 * 60 * 60 * 1000) {
+                // 7天後再次顯示
+                setTimeout(() => {
+                    if (installPrompt) {
+                        installPrompt.style.display = 'block';
+                    }
+                }, 5000); // 5秒後顯示
+            }
+        });
+        
+        if (installButton) {
+            installButton.addEventListener('click', async () => {
+                if (!deferredPrompt) {
+                    return;
+                }
+                
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                console.log(`用戶選擇: ${outcome}`);
+                
+                deferredPrompt = null;
+                if (installPrompt) {
+                    installPrompt.style.display = 'none';
+                }
+            });
+        }
+        
+        if (dismissButton) {
+            dismissButton.addEventListener('click', () => {
+                if (installPrompt) {
+                    installPrompt.style.display = 'none';
+                }
+                localStorage.setItem('installPromptDismissed', Date.now());
+            });
+        }
+        
+        // 檢測是否已安裝為 PWA
+        window.addEventListener('appinstalled', () => {
+            console.log('✅ PWA 已安裝到主畫面！');
+            deferredPrompt = null;
+            
+            // 顯示歡迎訊息
+            setTimeout(() => {
+                alert('🎉 安裝成功！\n\n現在您可以從主畫面啟動應用程式了。');
+            }, 500);
+        });
+        
+        // 檢測是否在 standalone 模式（已安裝為 PWA）
+        if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+            console.log('🚀 應用程式運行在 PWA 模式');
+            document.body.classList.add('pwa-mode');
+        }
+    </script>
+    
+    <!-- 底部導航欄 -->
+    <nav class="bottom-nav" id="bottomNav">
+        <button class="nav-item active" data-page="record" onclick="switchPage('record')">
+            <span class="nav-icon">💰</span>
+            <span class="nav-label">記帳</span>
+        </button>
+        <button class="nav-item" data-page="list" onclick="switchPage('list')">
+            <span class="nav-icon">📋</span>
+            <span class="nav-label">記錄</span>
+        </button>
+        <button class="nav-item" data-page="stats" onclick="switchPage('stats')">
+            <span class="nav-icon">📊</span>
+            <span class="nav-label">統計</span>
+        </button>
+        <button class="nav-item" data-page="more" onclick="switchPage('more')">
+            <span class="nav-icon">⚙️</span>
+            <span class="nav-label">更多</span>
+        </button>
+    </nav>
+</body>
+</html>
+
